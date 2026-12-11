@@ -81,3 +81,9 @@ footer{color:var(--muted);font-size:13px;padding:30px 0 40px;border-top:1px soli
 .bank dd{margin:0;font-weight:700;direction:ltr;text-align:start;unicode-bidi:plaintext}
 .inline{display:flex;gap:8px;margin-top:8px}
 .inline input{flex:1}
+
+.card{position:relative}
+.card.offer{border-color:var(--accent,#0f7b6c)}
+.ribbon{position:absolute;top:12px;inset-inline-end:12px;background:var(--accent,#0f7b6c);color:var(--accent-ink);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.spots{display:inline-block;font-size:12px;font-weight:600;color:var(--accent,#0f7b6c);margin-inline-start:6px}
+.card .btn[disabled]{opacity:.5;cursor:not-allowed}

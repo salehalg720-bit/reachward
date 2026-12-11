@@ -84,8 +84,8 @@ const G = window.GROWTH;
 let PACKAGES = [], METHODS = [], TRACK = "all", CURRENT = null;
 const $ = (id) => document.getElementById(id);
 const ERRORS = {
-  ar: { invalid_email: "البريد غير صحيح", target_url_platform_mismatch: "الرابط ما يطابق المنصة المختارة", target_url_missing_account: "حط رابط حسابك كامل", terms_not_accepted: "لازم توافق على الشروط", invalid_target_countries: "رموز الدول غير صحيحة", payments_not_configured: null, payment_method_unavailable: "طريقة الدفع غير متاحة حالياً" },
-  en: { invalid_email: "Invalid email", target_url_platform_mismatch: "The link doesn't match the selected platform", target_url_missing_account: "Please paste your full account link", terms_not_accepted: "Please accept the terms", invalid_target_countries: "Invalid country codes", payments_not_configured: null, payment_method_unavailable: "This payment method is not available right now" },
+  ar: { invalid_email: "البريد غير صحيح", target_url_platform_mismatch: "الرابط ما يطابق المنصة المختارة", target_url_missing_account: "حط رابط حسابك كامل", terms_not_accepted: "لازم توافق على الشروط", offer_full: "اكتمل عدد هذا العرض", already_used: "استخدمت هذا العرض من قبل بنفس البريد", invalid_target_countries: "رموز الدول غير صحيحة", payments_not_configured: null, payment_method_unavailable: "طريقة الدفع غير متاحة حالياً" },
+  en: { invalid_email: "Invalid email", target_url_platform_mismatch: "The link doesn't match the selected platform", target_url_missing_account: "Please paste your full account link", terms_not_accepted: "Please accept the terms", offer_full: "This offer is fully booked", already_used: "You already used this offer with this email", invalid_target_countries: "Invalid country codes", payments_not_configured: null, payment_method_unavailable: "This payment method is not available right now" },
 };
 
 function renderLogo() { $("logo").innerHTML = `Reach<span>ward</span>`; }
@@ -101,12 +101,18 @@ function render() {
     const name = LANG === "ar" ? p.name_ar : p.name_en;
     const desc = LANG === "ar" ? p.description_ar : p.description_en;
     const total = p.fee_minor + p.ad_budget_minor;
+    const ar = LANG === "ar";
+    const free = total === 0;
+    const full = p.spots_left === 0;
+    if (p.fee_minor === 0) c.classList.add("offer");
+    const spots = p.spots_left != null ? `<span class="spots">${full ? (ar ? "اكتمل العدد" : "Fully booked") : (ar ? `باقي ${p.spots_left} مقعد` : `${p.spots_left} spots left`)}</span>` : "";
     c.innerHTML = `
+      ${p.fee_minor === 0 ? `<span class="ribbon">${ar ? "مجاناً" : "Free"}</span>` : ""}
       <h3></h3><p class="desc"></p>
-      <div class="price">${money(total, p.currency)} <small>/ ${p.duration_days} ${t("days")}</small></div>
-      <div class="split">${p.ad_budget_minor ? `${t("fee")} ${money(p.fee_minor, p.currency)} + ${money(p.ad_budget_minor, p.currency)} ${t("budget")}` : "&nbsp;"}</div>
+      <div class="price">${free ? (ar ? "مجاني" : "Free") : money(total, p.currency)} <small>/ ${p.duration_days} ${t("days")}</small></div>
+      <div class="split">${p.ad_budget_minor ? `${t("fee")} ${money(p.fee_minor, p.currency)} + ${money(p.ad_budget_minor, p.currency)} ${t("budget")}` : "&nbsp;"} ${spots}</div>
       <ul></ul>
-      <button class="btn" type="button">${t("order")}</button>`;
+      <button class="btn" type="button" ${full ? "disabled" : ""}>${free ? (ar ? "احصل عليه مجاناً" : "Get it free") : t("order")}</button>`;
     c.querySelector("h3").textContent = name;
     c.querySelector(".desc").textContent = desc;
     const ul = c.querySelector("ul");
@@ -119,7 +125,9 @@ function render() {
 function openOrder(p) {
   CURRENT = p;
   $("dlgTitle").textContent = LANG === "ar" ? p.name_ar : p.name_en;
-  $("dlgPrice").textContent = `${t("total")}: ${money(p.fee_minor + p.ad_budget_minor, p.currency)}`;
+  const tot = p.fee_minor + p.ad_budget_minor;
+  $("dlgPrice").textContent = `${t("total")}: ${tot === 0 ? (LANG === "ar" ? "مجاني" : "Free") : money(tot, p.currency)}`;
+  $("payBtn").textContent = tot === 0 ? (LANG === "ar" ? "أرسل الطلب" : "Send request") : t("pay");
   $("platform").innerHTML = "";
   for (const pl of p.platforms) { const o = document.createElement("option"); o.value = pl; o.textContent = pl[0].toUpperCase() + pl.slice(1); $("platform").appendChild(o); }
   $("countriesWrap").style.display = p.track === "ads" ? "" : "none";
@@ -132,7 +140,7 @@ function openOrder(p) {
 function renderMethods(p) {
   const total = p.fee_minor + p.ad_budget_minor;
   const box = $("methods"); box.innerHTML = "";
-  $("methodsWrap").style.display = METHODS.length ? "" : "none";
+  $("methodsWrap").style.display = METHODS.length && total > 0 ? "" : "none";
   METHODS.forEach((m, i) => {
     const price = m === "paypal" ? money(Math.ceil(total / 3.75), "USD") : money(total, p.currency);
     const lab = document.createElement("label"); lab.className = "method";
@@ -150,7 +158,7 @@ $("form").addEventListener("submit", async (e) => {
     country: $("country").value || undefined, target_platform: $("platform").value, target_url: $("url").value,
     brief: $("brief").value || undefined, accept_terms: $("terms").checked, website: $("website").value,
     target_countries: $("countries").value.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean),
-    payment_method: (document.querySelector('input[name=pm]:checked') || {}).value,
+    payment_method: CURRENT.fee_minor + CURRENT.ad_budget_minor === 0 ? undefined : (document.querySelector('input[name=pm]:checked') || {}).value,
   };
   try {
     const r = await fetch(`${G.API}/growth-api/checkout`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

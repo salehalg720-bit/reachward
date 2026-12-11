@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Order · Numu Growth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="index.html" style="text-decoration:none;color:inherit">Numu <span>Growth</span></a>
+    <button class="lang" id="langBtn" type="button">English</button>
+  </header>
+  <main id="app"><p class="muted" data-i18n="loading"></p></main>
+</div>
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script>
+const G = window.GROWTH;
+const app = document.getElementById("app");
+const params = new URLSearchParams(location.search);
+const REF = (params.get("ref") || "").toUpperCase();
+let TOKEN = new URLSearchParams(location.hash.slice(1)).get("t");
+try {
+  if (TOKEN) localStorage.setItem("order_" + REF, TOKEN); else TOKEN = localStorage.getItem("order_" + REF);
+} catch { /* storage unavailable: rely on the link */ }
+let DATA = null;
+const STEPS = ["awaiting_payment", "paid", "onboarding", "in_progress", "active", "completed"];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function load(action) {
+  if (!REF || !TOKEN) { app.innerHTML = `<p>${t("not_found")}</p>`; return; }
+  try {
+    const r = await fetch(`${G.API}/growth-api/portal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: REF, token: TOKEN, action }) });
+    if (!r.ok) { app.innerHTML = `<p>${t("not_found")}</p>`; return; }
+    DATA = await r.json();
+    render();
+  } catch { app.innerHTML = `<p class="muted">Network error</p>`; }
+}
+
+function chart(daily) {
+  // Aggregate by day across campaigns, draw reach + impressions as two lines (inline SVG, no deps).
+  const byDay = {};
+  for (const d of daily) { const x = byDay[d.day] ||= { reach: 0, impressions: 0 }; x.reach += d.reach; x.impressions += d.impressions; }
+  const days = Object.keys(byDay).sort();
+  if (days.length < 2) return "";
+  const W = 640, H = 190, P = 28;
+  const max = Math.max(...days.map((d) => byDay[d].impressions), 1);
+  const pt = (i, v) => `${P + (i * (W - 2 * P)) / (days.length - 1)},${H - P - (v / max) * (H - 2 * P)}`;
+  const line = (k) => days.map((d, i) => pt(i, byDay[d][k])).join(" ");
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" direction="ltr" style="direction:ltr" role="img" aria-label="${t("performance")}">
+    <line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" stroke="var(--line)"/>
+    <polyline fill="none" stroke="var(--muted)" stroke-width="2" points="${line("impressions")}"/>
+    <polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${line("reach")}"/>
+    <text x="${P}" y="16" font-size="12" fill="var(--accent)" text-anchor="start">● ${t("k_reach")}</text>
+    <text x="${P + 120}" y="16" font-size="12" fill="var(--muted)" text-anchor="start">● ${t("k_impr")}</text>
+    <text x="${P}" y="${H - 8}" font-size="11" fill="var(--muted)">${days[0]}</text>
+    <text x="${W - P}" y="${H - 8}" font-size="11" fill="var(--muted)" text-anchor="end">${days[days.length - 1]}</text>
+  </svg></div>`;
+}
+
+function render() {
+  const { order: o, events, kpis, daily } = DATA;
+  const idx = STEPS.indexOf(o.status);
+  const steps = STEPS.map((s, i) => `<div class="step ${idx >= i ? "done" : ""}">${esc(LANG === "ar" ? labelAr(s) : labelEn(s))}</div>`).join("");
+  const k = kpis || {};
+  const kpiHtml = kpis ? `<div class="kpis">
+      <div class="kpi"><div class="v">${nfmt(k.reach)}</div><div class="l">${t("k_reach")}</div></div>
+      <div class="kpi"><div class="v">${nfmt(k.impressions)}</div><div class="l">${t("k_impr")}</div></div>
+      <div class="kpi"><div class="v">${nfmt(k.clicks)}</div><div class="l">${t("k_clicks")}</div></div>
+      <div class="kpi"><div class="v">${nfmt(k.engagements)}</div><div class="l">${t("k_eng")}</div></div>
+      <div class="kpi"><div class="v">${k.ctr_pct ?? 0}%</div><div class="l">${t("k_ctr")}</div></div>
+      <div class="kpi"><div class="v">${money(k.spend_minor, o.currency)}</div><div class="l">${t("k_spend")} / ${money(o.ad_budget_minor, o.currency)}</div></div>
+    </div>${chart(daily || [])}` : `<p class="muted">${t("no_metrics")}</p>`;
+  app.innerHTML = `
+    <h1 style="margin:6px 0 4px">${t("your_order")} <span class="muted" style="font-size:18px">${esc(o.ref)}</span></h1>
+    <span class="status-pill">${esc(LANG === "ar" ? o.status_label.ar : o.status_label.en)}</span>
+    <div class="steps">${steps}</div>
+    <div class="panel">
+      <div><b>${t("package")}:</b> ${esc(LANG === "ar" ? o.package.name_ar : o.package.name_en)} · ${money(o.total_minor, o.currency)}</div>
+      <div><b>${t("account")}:</b> <a href="${esc(o.target_url)}" target="_blank" rel="noopener noreferrer">${esc(o.target_url)}</a></div>
+      ${o.status === "awaiting_payment" && o.payment_provider !== "bank_transfer" ? `<p><button class="btn" id="checkBtn">${t("check_payment")}</button></p>` : ""}
+      ${params.get("paypal") === "cancel" && o.status === "awaiting_payment" ? `<p class="muted">${t("paypal_cancel")}</p>` : ""}
+      <p class="muted" style="margin:8px 0 0;font-size:13px">${t("save_link")}</p>
+    </div>
+    ${DATA.bank ? bankHtml(DATA.bank, o) : ""}
+    ${o.package.track === "ads" ? `<div class="panel"><h2>${t("performance")}</h2>${kpiHtml}</div>` : ""}
+    <div class="panel"><h2>${t("timeline")}</h2><ul class="timeline">${(events || []).slice().reverse().map((e) =>
+      `<li>${esc(e.message || (LANG === "ar" ? labelAr(e.to_status) : labelEn(e.to_status)))}<time>${new Date(e.created_at).toLocaleString(LANG === "ar" ? "ar-SA" : "en-US")}</time></li>`).join("")}</ul></div>`;
+  const rb = document.getElementById("reportBtn");
+  if (rb) rb.onclick = async () => {
+    const v = document.getElementById("payerRef").value.trim();
+    if (v.length < 3) return;
+    rb.disabled = true;
+    await fetch(`${G.API}/growth-api/portal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: REF, token: TOKEN, action: "report_transfer", payer_reference: v }) });
+    load();
+  };
+  const cb = document.getElementById("checkBtn");
+  if (cb) cb.onclick = () => { cb.disabled = true; load("confirm"); };
+}
+function bankHtml(b, o) {
+  return `<div class="panel bank"><h2>${t("bank_title")}</h2>
+    <dl><dt>${t("bank_amount")}</dt><dd>${money(o.total_minor, o.currency)}</dd>
+        <dt>${t("bank_name")}</dt><dd>${esc(b.account_name)}</dd>
+        <dt>${t("bank_bank")}</dt><dd>${esc(b.bank)}</dd>
+        <dt>IBAN</dt><dd>${esc(b.iban)}</dd>
+        <dt>Ref</dt><dd>${esc(o.ref)}</dd></dl>
+    <p class="muted" style="font-size:13px;margin:0">${t("bank_ref")}</p>
+    ${o.transfer_reported ? `<p><b>${t("bank_reported")}</b></p>` :
+      `<label for="payerRef">${t("bank_report")}</label><div class="inline"><input id="payerRef" maxlength="200"><button class="btn" id="reportBtn">${t("bank_send")}</button></div>`}
+  </div>`;
+}
+const LA = { awaiting_payment: "بانتظار الدفع", paid: "تم الدفع", onboarding: "تجهيز الحساب", in_progress: "قيد التنفيذ", active: "الحملة شغالة", completed: "مكتمل", cancelled: "ملغي", refunded: "مسترجع", failed: "فشل الدفع" };
+const LE = { awaiting_payment: "Awaiting payment", paid: "Paid", onboarding: "Onboarding", in_progress: "In progress", active: "Live", completed: "Completed", cancelled: "Cancelled", refunded: "Refunded", failed: "Payment failed" };
+const labelAr = (s) => LA[s] || s || "";
+const labelEn = (s) => LE[s] || s || "";
+
+document.getElementById("langBtn").onclick = () => toggleLang(() => DATA && render());
+applyLang();
+// Coming back from the payment page: ask the server to verify payment once.
+load(params.get("paypal") === "return" || params.get("status") === "paid" || params.has("id") ? "confirm" : undefined);
+setInterval(() => { if (DATA && ["awaiting_payment", "in_progress", "active"].includes(DATA.order.status)) load(); }, 60_000);
+</script>
+</body>
+</html>

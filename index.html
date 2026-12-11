@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Numu Growth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="logo"></div>
+    <button class="lang" id="langBtn" type="button">English</button>
+  </header>
+
+  <section class="hero">
+    <h1 data-i18n="tagline"></h1>
+    <p data-i18n="hero_p"></p>
+    <div class="badges">
+      <span class="badge" data-i18n="b1"></span><span class="badge" data-i18n="b2"></span>
+      <span class="badge" data-i18n="b3"></span><span class="badge" data-i18n="b4"></span>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-track="all" aria-selected="true" data-i18n="tab_all"></button>
+    <button class="tab" role="tab" data-track="ads" aria-selected="false" data-i18n="tab_ads"></button>
+    <button class="tab" role="tab" data-track="automation" aria-selected="false" data-i18n="tab_automation"></button>
+  </div>
+  <div class="grid" id="packages"><p class="muted" data-i18n="loading"></p></div>
+
+  <section class="how">
+    <div><b data-i18n="how1t"></b><span data-i18n="how1"></span></div>
+    <div><b data-i18n="how2t"></b><span data-i18n="how2"></span></div>
+    <div><b data-i18n="how3t"></b><span data-i18n="how3"></span></div>
+    <div><b data-i18n="how4t"></b><span data-i18n="how4"></span></div>
+  </section>
+
+  <footer data-i18n="footer"></footer>
+</div>
+
+<dialog id="dlg">
+  <form class="dlg" id="form" novalidate>
+    <h2 id="dlgTitle"></h2>
+    <div class="muted" id="dlgPrice"></div>
+    <div class="row2">
+      <div><label for="name" data-i18n="f_name"></label><input id="name" required maxlength="120" autocomplete="name"></div>
+      <div><label for="email" data-i18n="f_email"></label><input id="email" type="email" required autocomplete="email"></div>
+    </div>
+    <div class="row2">
+      <div><label for="phone" data-i18n="f_phone"></label><input id="phone" type="tel" autocomplete="tel"></div>
+      <div><label for="country" data-i18n="f_country"></label><input id="country" maxlength="2" placeholder="US"></div>
+    </div>
+    <div class="row2">
+      <div><label for="platform" data-i18n="f_platform"></label><select id="platform"></select></div>
+      <div><label for="url" data-i18n="f_url"></label><input id="url" required placeholder="instagram.com/yourname"></div>
+    </div>
+    <div class="hint" data-i18n="f_url_hint"></div>
+    <div id="countriesWrap">
+      <label for="countries" data-i18n="f_countries"></label><input id="countries" placeholder="US, GB">
+      <div class="hint" data-i18n="f_countries_hint"></div>
+    </div>
+    <label for="brief" data-i18n="f_brief"></label><textarea id="brief" maxlength="2000"></textarea>
+    <div id="methodsWrap">
+      <label data-i18n="pay_method"></label>
+      <div id="methods" class="methods"></div>
+    </div>
+    <div class="hp" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>
+    <label class="check"><input type="checkbox" id="terms"><span data-i18n="f_terms"></span></label>
+    <div class="err" id="err" role="alert"></div>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="cancelBtn" data-i18n="cancel"></button>
+      <button class="btn" type="submit" id="payBtn" data-i18n="pay"></button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script>
+const G = window.GROWTH;
+let PACKAGES = [], METHODS = [], TRACK = "all", CURRENT = null;
+const $ = (id) => document.getElementById(id);
+const ERRORS = {
+  ar: { invalid_email: "البريد غير صحيح", target_url_platform_mismatch: "الرابط ما يطابق المنصة المختارة", target_url_missing_account: "حط رابط حسابك كامل", terms_not_accepted: "لازم توافق على الشروط", invalid_target_countries: "رموز الدول غير صحيحة", payments_not_configured: null, payment_method_unavailable: "طريقة الدفع غير متاحة حالياً" },
+  en: { invalid_email: "Invalid email", target_url_platform_mismatch: "The link doesn't match the selected platform", target_url_missing_account: "Please paste your full account link", terms_not_accepted: "Please accept the terms", invalid_target_countries: "Invalid country codes", payments_not_configured: null, payment_method_unavailable: "This payment method is not available right now" },
+};
+
+function renderLogo() { $("logo").innerHTML = `Numu <span>Growth</span>`; }
+
+function render() {
+  renderLogo();
+  const box = $("packages");
+  const list = PACKAGES.filter((p) => TRACK === "all" || p.track === TRACK);
+  box.innerHTML = "";
+  for (const p of list) {
+    const c = document.createElement("article");
+    c.className = "card";
+    const name = LANG === "ar" ? p.name_ar : p.name_en;
+    const desc = LANG === "ar" ? p.description_ar : p.description_en;
+    const total = p.fee_minor + p.ad_budget_minor;
+    c.innerHTML = `
+      <h3></h3><p class="desc"></p>
+      <div class="price">${money(total, p.currency)} <small>/ ${p.duration_days} ${t("days")}</small></div>
+      <div class="split">${p.ad_budget_minor ? `${t("fee")} ${money(p.fee_minor, p.currency)} + ${money(p.ad_budget_minor, p.currency)} ${t("budget")}` : "&nbsp;"}</div>
+      <ul></ul>
+      <button class="btn" type="button">${t("order")}</button>`;
+    c.querySelector("h3").textContent = name;
+    c.querySelector(".desc").textContent = desc;
+    const ul = c.querySelector("ul");
+    for (const d of p.deliverables || []) { const li = document.createElement("li"); li.textContent = LANG === "ar" ? d.ar : d.en; ul.appendChild(li); }
+    c.querySelector("button").onclick = () => openOrder(p);
+    box.appendChild(c);
+  }
+}
+
+function openOrder(p) {
+  CURRENT = p;
+  $("dlgTitle").textContent = LANG === "ar" ? p.name_ar : p.name_en;
+  $("dlgPrice").textContent = `${t("total")}: ${money(p.fee_minor + p.ad_budget_minor, p.currency)}`;
+  $("platform").innerHTML = "";
+  for (const pl of p.platforms) { const o = document.createElement("option"); o.value = pl; o.textContent = pl[0].toUpperCase() + pl.slice(1); $("platform").appendChild(o); }
+  $("countriesWrap").style.display = p.track === "ads" ? "" : "none";
+  renderMethods(p);
+  $("err").textContent = "";
+  $("payBtn").disabled = false;
+  $("dlg").showModal();
+}
+
+function renderMethods(p) {
+  const total = p.fee_minor + p.ad_budget_minor;
+  const box = $("methods"); box.innerHTML = "";
+  $("methodsWrap").style.display = METHODS.length ? "" : "none";
+  METHODS.forEach((m, i) => {
+    const price = m === "paypal" ? money(Math.ceil(total / 3.75), "USD") : money(total, p.currency);
+    const lab = document.createElement("label"); lab.className = "method";
+    lab.innerHTML = `<input type="radio" name="pm" value="${m}" ${i === 0 ? "checked" : ""}><span><b>${t("pm_" + m)}</b><small>${t("pm_" + m + "_hint")} · ${price}</small></span>`;
+    box.appendChild(lab);
+  });
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("err").textContent = "";
+  $("payBtn").disabled = true;
+  const body = {
+    package_code: CURRENT.code, name: $("name").value, email: $("email").value, phone: $("phone").value || undefined,
+    country: $("country").value || undefined, target_platform: $("platform").value, target_url: $("url").value,
+    brief: $("brief").value || undefined, accept_terms: $("terms").checked, website: $("website").value,
+    target_countries: $("countries").value.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean),
+    payment_method: (document.querySelector('input[name=pm]:checked') || {}).value,
+  };
+  try {
+    const r = await fetch(`${G.API}/growth-api/checkout`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) {
+      if (j.error === "payments_not_configured") { $("err").textContent = t("soon"); }
+      else { $("err").textContent = (ERRORS[LANG] && ERRORS[LANG][j.error]) || j.message || j.error || "Error"; }
+      $("payBtn").disabled = false;
+      return;
+    }
+    try { localStorage.setItem("order_" + j.ref, j.token); } catch { /* ignore */ }
+    location.href = j.pay_url || j.portal_url;
+  } catch {
+    $("err").textContent = LANG === "ar" ? "تعذر الاتصال، حاول مرة ثانية" : "Network error, please retry";
+    $("payBtn").disabled = false;
+  }
+});
+$("cancelBtn").onclick = () => $("dlg").close();
+document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
+  TRACK = b.dataset.track;
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  render();
+});
+$("langBtn").onclick = () => toggleLang(render);
+
+applyLang();
+renderLogo();
+fetch(`${G.API}/growth-api/checkout`).then((r) => r.json()).then((j) => { PACKAGES = j.packages || []; METHODS = j.payment_methods || []; render(); })
+  .catch(() => { $("packages").innerHTML = `<p class="muted">${LANG === "ar" ? "تعذر تحميل الباقات" : "Could not load packages"}</p>`; });
+</script>
+</body>
+</html>

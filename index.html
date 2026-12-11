@@ -105,7 +105,7 @@ function render() {
     const free = total === 0;
     const full = p.spots_left === 0;
     if (p.fee_minor === 0) c.classList.add("offer");
-    const spots = p.spots_left != null ? `<span class="spots">${full ? (ar ? "اكتمل العدد" : "Fully booked") : (ar ? `باقي ${p.spots_left} مقعد` : `${p.spots_left} spots left`)}</span>` : "";
+    const spots = p.spots_left != null ? `<span class="spots">${full ? (ar ? "اكتمل العدد" : "Fully booked") : (ar ? `المتبقي: ${p.spots_left}` : `${p.spots_left} spots left`)}</span>` : "";
     c.innerHTML = `
       ${p.fee_minor === 0 ? `<span class="ribbon">${ar ? "مجاناً" : "Free"}</span>` : ""}
       <h3></h3><p class="desc"></p>

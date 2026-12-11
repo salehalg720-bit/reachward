@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Numu Growth</title>
+<title>Reachward</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -38,7 +38,7 @@
     <div><b data-i18n="how4t"></b><span data-i18n="how4"></span></div>
   </section>
 
-  <footer data-i18n="footer"></footer>
+  <footer><span data-i18n="footer"></span><br><span data-i18n="contact"></span> <a id="supportLink"></a></footer>
 </div>
 
 <dialog id="dlg">
@@ -88,7 +88,7 @@ const ERRORS = {
   en: { invalid_email: "Invalid email", target_url_platform_mismatch: "The link doesn't match the selected platform", target_url_missing_account: "Please paste your full account link", terms_not_accepted: "Please accept the terms", invalid_target_countries: "Invalid country codes", payments_not_configured: null, payment_method_unavailable: "This payment method is not available right now" },
 };
 
-function renderLogo() { $("logo").innerHTML = `Numu <span>Growth</span>`; }
+function renderLogo() { $("logo").innerHTML = `Reach<span>ward</span>`; }
 
 function render() {
   renderLogo();
@@ -178,6 +178,7 @@ $("langBtn").onclick = () => toggleLang(render);
 
 applyLang();
 renderLogo();
+$("supportLink").textContent = G.SUPPORT_EMAIL; $("supportLink").href = "mailto:" + G.SUPPORT_EMAIL;
 fetch(`${G.API}/growth-api/checkout`).then((r) => r.json()).then((j) => { PACKAGES = j.packages || []; METHODS = j.payment_methods || []; render(); })
   .catch(() => { $("packages").innerHTML = `<p class="muted">${LANG === "ar" ? "تعذر تحميل الباقات" : "Could not load packages"}</p>`; });
 </script>

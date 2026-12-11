@@ -13,7 +13,7 @@ const DICT = {
     f_name: "الاسم", f_email: "البريد الإلكتروني", f_phone: "الجوال (اختياري)", f_country: "دولتك (رمز من حرفين)",
     f_platform: "المنصة", f_url: "رابط حسابك", f_url_hint: "لازم يكون حسابك أنت، مثل instagram.com/yourname",
     f_countries: "الدول المستهدفة (اختياري)", f_countries_hint: "رموز من حرفين مفصولة بفاصلة، مثل US, GB, AE",
-    f_brief: "وش هدفك؟ ومين جمهورك؟", f_terms: "أوافق على الشروط: ما نضمن عدد متابعين محدد، نضمن صرف الميزانية كاملة على إعلانات رسمية وتقرير شفاف. الميزانية غير المصروفة تُسترجع.",
+    f_brief: "وش هدفك؟ ومين جمهورك؟", f_terms: "قرأت وأوافق على <a href=\"terms.html\" target=\"_blank\">الشروط وسياسة الاسترجاع والخصوصية</a>. ما نضمن عدد متابعين محدد، ونضمن صرف الميزانية كاملة على إعلانات رسمية مع تقرير شفاف، والميزانية غير المصروفة تُسترجع.",
     pay: "ادفع", cancel: "إلغاء", total: "الإجمالي",
     pay_method: "طريقة الدفع", pm_paypal: "PayPal أو بطاقة", pm_paypal_hint: "من أي دولة، بالدولار",
     pm_bank_transfer: "تحويل بنكي", pm_bank_transfer_hint: "داخل السعودية، بالريال", pm_moyasar: "مدى / بطاقة", pm_moyasar_hint: "بالريال",
@@ -42,7 +42,7 @@ const DICT = {
     f_name: "Name", f_email: "Email", f_phone: "Phone (optional)", f_country: "Your country (2-letter code)",
     f_platform: "Platform", f_url: "Your account link", f_url_hint: "Must be your own account, e.g. instagram.com/yourname",
     f_countries: "Target countries (optional)", f_countries_hint: "2-letter codes separated by commas, e.g. US, GB, AE",
-    f_brief: "What's your goal? Who is your audience?", f_terms: "I agree: no specific follower count is guaranteed; the full budget is spent on official ads with transparent reporting. Unspent budget is refunded.",
+    f_brief: "What's your goal? Who is your audience?", f_terms: "I have read and agree to the <a href=\"terms.html#en\" target=\"_blank\">Terms, Refund &amp; Privacy Policy</a>. No specific follower count is guaranteed; the full budget is spent on official ads with transparent reporting, and unspent budget is refunded.",
     pay: "Pay", cancel: "Cancel", total: "Total",
     pay_method: "Payment method", pm_paypal: "PayPal or card", pm_paypal_hint: "any country, in USD",
     pm_bank_transfer: "Bank transfer", pm_bank_transfer_hint: "inside Saudi Arabia, in SAR", pm_moyasar: "mada / card", pm_moyasar_hint: "in SAR",
@@ -63,7 +63,7 @@ function t(k) { return (DICT[LANG] && DICT[LANG][k]) || DICT.ar[k] || k; }
 function applyLang() {
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
-  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n]").forEach((el) => { if (el.dataset.i18n === "f_terms") el.innerHTML = t("f_terms"); else el.textContent = t(el.dataset.i18n); }); // f_terms is a static trusted string with a link
   const b = document.getElementById("langBtn");
   if (b) b.textContent = LANG === "ar" ? "English" : "العربية";
 }

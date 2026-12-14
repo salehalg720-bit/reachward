@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huroof · حروف</title>
+<meta name="description" content="Arabic letters pronunciation practice for kids: hear the letter, say the word, get instant feedback and a parent report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7e8,#1b1712);--ink:light-dark(#2a1c0e,#f6ecdc);--card:light-dark(#ffffff,#2a231b);--main:#e8642c;--leaf:#2f8f6b;--sun:#ffc23d;--mut:light-dark(#7a6652,#bfae98)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,"Baloo Bhaijaan 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;max-width:900px;margin:auto}
+header h1{margin:0;font-size:24px;font-weight:800}
+.lang{background:var(--card);color:var(--ink);padding:0 18px;border:2px solid var(--main)}
+.stars{font-weight:800;color:var(--main)}
+main{max-width:900px;margin:auto;padding:0 18px 40px}
+.stage{background:var(--main);color:#fff;border-radius:32px;padding:26px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;min-height:52vh}
+@media(max-width:620px){.stage{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:"Baloo Bhaijaan 2";font-size:clamp(130px,30vw,230px);line-height:1;text-align:center;background:#fff;color:var(--main);border-radius:28px;padding:10px 0 24px}
+.info{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.word{font-family:"Baloo Bhaijaan 2";font-size:44px;font-weight:800;line-height:1.1}
+.gloss{opacity:.9}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.b{padding:0 20px;font-weight:800}
+.listen{background:#fff;color:var(--main)}
+.mic{background:var(--sun);color:#2a1c0e;font-size:20px;padding:0 28px;min-height:64px}
+.heard{min-height:28px;font-weight:700}
+.verdict{font-size:22px;font-weight:800;min-height:34px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin:16px 0}
+.ghost{background:var(--card);color:var(--ink);padding:0 20px;font-weight:800}
+.fix{background:transparent;color:#fff;text-decoration:underline;padding:0;min-height:32px;font-size:14px}
+.note{color:var(--mut);font-size:14px}
+.report{max-width:900px;margin:0 auto 50px;padding:0 18px}
+.report h2{font-size:32px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cell{background:var(--card);border-radius:16px;text-align:center;padding:6px 0;font-family:"Baloo Bhaijaan 2";font-size:32px;border:3px solid transparent}
+.cell.ok{border-color:var(--leaf)}.cell.try{border-color:var(--main)}
+.kpi{display:flex;gap:24px;flex-wrap:wrap;margin:14px 0}
+.kpi b{display:block;font-size:34px;color:var(--main)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+td,th{padding:6px;border-bottom:1px solid color-mix(in srgb,var(--ink) 15%,transparent);text-align:start}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Huroof</h1>
+  <span class="stars" id="score">0 / 28</span>
+  <button class="lang" id="langBtn">العربية</button>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div class="big" id="letter">ب</div>
+    <div class="info">
+      <div class="gloss" id="prompt">Say the word</div>
+      <div class="word" id="word">بطة</div>
+      <div class="gloss" id="gloss">duck</div>
+      <div class="row">
+        <button class="b listen" id="listenBtn">Listen</button>
+        <button class="b mic" id="micBtn">Say it</button>
+      </div>
+      <div class="heard" id="heard"></div>
+      <div class="verdict" id="verdict"></div>
+      <button class="fix" id="fixBtn" hidden>The child said it right, the app was wrong</button>
+    </div>
+  </section>
+  <div class="nav">
+    <button class="ghost" id="prevBtn">Back</button>
+    <button class="ghost" id="reportBtn">Parent report</button>
+    <button class="ghost" id="nextBtn">Next</button>
+  </div>
+  <p class="note" id="micNote"></p>
+</main>
+<section class="report" id="report" hidden>
+  <h2 id="rTitle">Parent report</h2>
+  <div class="kpi">
+    <div><b id="kMastered">0</b><span id="lMastered">letters mastered</span></div>
+    <div><b id="kTries">0</b><span id="lTries">attempts</span></div>
+    <div><b id="kAcc">–</b><span id="lAcc">app recognition accuracy</span></div>
+  </div>
+  <div class="grid" id="cells"></div>
+  <p class="note" id="rNote">Green: mastered. Orange: needs practice. Accuracy counts the times a parent marked the app as wrong.</p>
+  <div><table><thead><tr><th id="hL">Letter</th><th id="hH">What the app heard</th><th id="hR">Result</th></tr></thead><tbody id="log"></tbody></table></div>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="copyBtn">Copy results</button><button class="ghost" id="resetBtn">Start over</button></div>
+</section>
+<script>
+{
+const L=[["ا","ألف","أرنب","rabbit"],["ب","باء","بطة","duck"],["ت","تاء","تفاحة","apple"],["ث","ثاء","ثعلب","fox"],["ج","جيم","جمل","camel"],["ح","حاء","حصان","horse"],["خ","خاء","خروف","sheep"],["د","دال","دب","bear"],["ذ","ذال","ذرة","corn"],["ر","راء","رمان","pomegranate"],["ز","زاي","زرافة","giraffe"],["س","سين","سمكة","fish"],["ش","شين","شمس","sun"],["ص","صاد","صقر","falcon"],["ض","ضاد","ضفدع","frog"],["ط","طاء","طائرة","airplane"],["ظ","ظاء","ظرف","envelope"],["ع","عين","عصفور","bird"],["غ","غين","غزال","gazelle"],["ف","فاء","فيل","elephant"],["ق","قاف","قمر","moon"],["ك","كاف","كتاب","book"],["ل","لام","ليمون","lemon"],["م","ميم","موز","banana"],["ن","نون","نمر","tiger"],["ه","هاء","هدية","gift"],["و","واو","وردة","rose"],["ي","ياء","يد","hand"]];
+const T={en:{ttl:"Huroof",prompt:"Say the word",listen:"Listen",mic:"Say it",stop:"Listening…",prev:"Back",next:"Next",report:"Parent report",fix:"The child said it right, the app was wrong",good:"Great job!",again:"Try again",fixed:"Marked correct. Thanks!",heard:"I heard: ",nothing:"I didn't hear anything",rTitle:"Parent report",lM:"letters mastered",lT:"attempts",lA:"app recognition accuracy",rNote:"Green: mastered. Orange: needs practice. Accuracy counts the times a parent marked the app as wrong.",hL:"Letter",hH:"What the app heard",hR:"Result",copy:"Copy results",copied:"Copied",reset:"Start over",ok:"correct",no:"wrong",fx:"app wrong",noMic:"Speaking isn't supported in this browser. Try Chrome, Edge or Safari. You can still listen and practise.",lang:"العربية",dir:"ltr"},
+ar:{ttl:"حروف",prompt:"قل الكلمة",listen:"اسمع",mic:"قلها",stop:"أسمعك…",prev:"السابق",next:"التالي",report:"تقرير ولي الأمر",fix:"الطفل نطقها صح، التطبيق أخطأ",good:"أحسنت!",again:"حاول مرة ثانية",fixed:"انحسبت صحيحة. شكراً!",heard:"سمعت: ",nothing:"ما سمعت شي",rTitle:"تقرير ولي الأمر",lM:"حرف أتقنه",lT:"محاولة",lA:"دقة التطبيق في التعرف",rNote:"الأخضر: أتقنه. البرتقالي: يحتاج تدريب. الدقة تنحسب من المرات اللي صحّح فيها ولي الأمر التطبيق.",hL:"الحرف",hH:"وش سمع التطبيق",hR:"النتيجة",copy:"انسخ النتائج",copied:"تم النسخ",reset:"ابدأ من جديد",ok:"صح",no:"خطأ",fx:"التطبيق أخطأ",noMic:"النطق ما يشتغل في هذا المتصفح. جرّب Chrome أو Edge أو Safari. تقدر تسمع وتتدرب.",lang:"English",dir:"rtl"}};
+let got="",lang="en",i=1,mastered={},log=[],dict=null,tts=null,listening=false,lastIdx=-1;
+try{const s=JSON.parse(localStorage.getItem("huroof")||"{}");if(s.mastered)mastered=s.mastered;if(s.log)log=s.log;if(s.lang)lang=s.lang}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem("huroof",JSON.stringify({mastered,log,lang}))}catch(e){}};
+const norm=s=>(s||"").replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim();
+function txt(){const t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=t.dir;
+ for(const[k,id]of[["ttl","ttl"],["prompt","prompt"],["listen","listenBtn"],["prev","prevBtn"],["next","nextBtn"],["report","reportBtn"],["fix","fixBtn"],["rTitle","rTitle"],["lM","lMastered"],["lT","lTries"],["lA","lAcc"],["rNote","rNote"],["hL","hL"],["hH","hH"],["hR","hR"],["copy","copyBtn"],["reset","resetBtn"],["lang","langBtn"]])$(id).textContent=t[k];
+ $("micBtn").textContent=listening?t.stop:t.mic;$("gloss").hidden=lang==="ar";}
+function show(){const[l,name,w,g]=L[i];$("letter").textContent=l;$("word").textContent=w;$("gloss").textContent=g;$("heard").textContent="";$("verdict").textContent="";$("fixBtn").hidden=true;show2();}
+function show2(){$("score").textContent=Object.keys(mastered).length+" / 28";}
+function judge(heard){const t=T[lang],[l,name,w]=L[i],h=norm(heard);const ok=h.length>0&&(h.includes(norm(w))||h.includes(norm(name))||h===norm(l));
+ $("heard").textContent=h?t.heard+heard:t.nothing;$("verdict").textContent=ok?t.good:t.again;
+ log.push({l,heard:heard||"",r:ok?"ok":"no"});lastIdx=log.length-1;if(ok)mastered[l]=1;$("fixBtn").hidden=ok;save();show2();
+ if(ok&&tts)tts.speak(lang==="ar"?"أحسنت":"Great job");}
+$("micBtn").onclick=()=>{if(!dict){$("micNote").textContent=T[lang].noMic;return}
+ if(listening){dict.stop();return}
+ got="";listening=true;txt();$("heard").textContent="";$("verdict").textContent="";
+ try{dict.start()}catch(e){listening=false;txt();$("micNote").textContent=T[lang].noMic;return}
+ setTimeout(()=>{if(listening)dict.stop()},5000);};
+$("listenBtn").onclick=()=>{const[l,name,w]=L[i];if(tts)tts.speak(name+"، "+w)};
+$("fixBtn").onclick=()=>{if(lastIdx<0)return;log[lastIdx].r="fx";mastered[L[i][0]]=1;$("verdict").textContent=T[lang].fixed;$("fixBtn").hidden=true;save();show2();};
+$("nextBtn").onclick=()=>{i=(i+1)%28;show()};$("prevBtn").onclick=()=>{i=(i+27)%28;show()};
+$("langBtn").onclick=()=>{lang=lang==="en"?"ar":"en";save();txt()};
+$("reportBtn").onclick=()=>{rep();$("report").hidden=false;$("report").scrollIntoView({behavior:"smooth"})};
+function rep(){const t=T[lang];$("kMastered").textContent=Object.keys(mastered).length;$("kTries").textContent=log.length;
+ const judged=log.filter(x=>x.heard),wrong=log.filter(x=>x.r==="fx").length;$("kAcc").textContent=judged.length?Math.round(100*(judged.length-wrong)/judged.length)+"%":"–";
+ $("cells").innerHTML="";for(const[l]of L){const d=document.createElement("div");d.className="cell"+(mastered[l]?" ok":log.some(x=>x.l===l)?" try":"");d.textContent=l;$("cells").appendChild(d)}
+ const tb=$("log");tb.innerHTML="";for(const x of log.slice().reverse()){const tr=document.createElement("tr");for(const v of[x.l,x.heard||"—",t[x.r]]){const td=document.createElement("td");td.textContent=v;tr.appendChild(td)}tb.appendChild(tr)}}
+$("copyBtn").onclick=()=>{const s=log.map(x=>x.l+"\t"+(x.heard||"")+"\t"+x.r).join("\n");navigator.clipboard.writeText(s).then(()=>{$("copyBtn").textContent=T[lang].copied}).catch(()=>{})};
+$("resetBtn").onclick=()=>{mastered={};log=[];save();rep();show()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){let r=null;dict={start(){r=new SR();r.lang="ar-SA";r.interimResults=true;r.maxAlternatives=3;
+  r.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++){const res=e.results[k];if(res.isFinal){got+=" "+[...res].map(a=>a.transcript).join(" ");r.stop()}else $("heard").textContent=T[lang].heard+res[0].transcript}};
+  r.onend=()=>{if(listening){listening=false;txt();judge(got.trim())}};r.onerror=()=>{};r.start()},
+  stop(){try{r&&r.stop()}catch(e){}}};}
+if("speechSynthesis" in window){tts={speak(a){const u=new SpeechSynthesisUtterance(a);u.lang=/[؀-ۿ]/.test(a)?"ar-SA":"en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}}}else $("listenBtn").hidden=true;
+txt();show();if(!dict)$("micNote").textContent=T[lang].noMic;
+}
+</script>
+</body>
+</html>
